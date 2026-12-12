@@ -118,8 +118,16 @@ test('DKIM: finds custom selector, flags weak and revoked keys', async () => {
   assert.equal(r.status, 'warn'); // 1024-bit k1 found too
   assert.deepEqual(r.details.found.map((k) => k.selector).sort(), ['k1', 's9']);
 
-  const revoked = await checkDkim('a.com', mockResolver({ 'default._domainkey.a.com': { TXT: ['v=DKIM1; p='] } }));
-  assert.equal(revoked.status, 'fail');
+  const revokedZone = mockResolver({ 'default._domainkey.a.com': { TXT: ['v=DKIM1; p='] } });
+  assert.equal((await checkDkim('a.com', revokedZone)).status, 'warn');
+  assert.equal((await checkDkim('a.com', revokedZone, { selectors: ['default'] })).status, 'fail');
+
+  // An old revoked selector next to an active one is fine.
+  const rotated = await checkDkim('a.com', mockResolver({
+    'default._domainkey.a.com': { TXT: ['v=DKIM1; p='] },
+    's9._domainkey.a.com': { TXT: [`v=DKIM1; p=${KEY_2048}`] },
+  }), { selectors: ['s9'] });
+  assert.equal(rotated.status, 'pass');
 
   const missing = await checkDkim('a.com', mockResolver({}), { selectors: ['nope'] });
   assert.equal(missing.status, 'fail');

@@ -68,10 +68,11 @@ export async function checkDkim(domain, resolver, { selectors = [], provider } =
   const notes = [];
   const fixes = [];
   const keys = [];
+  const revoked = [];
   for (const { selector, record } of found) {
     const tags = parseDkim(record);
     if (!tags.p) {
-      notes.push({ level: 'warn', text: `Selector "${selector}" has an empty key (revoked).` });
+      revoked.push(selector);
       continue;
     }
     const keyType = (tags.k || 'rsa').toLowerCase();
@@ -88,9 +89,25 @@ export async function checkDkim(domain, resolver, { selectors = [], provider } =
     }
   }
 
+  // Revoked keys (empty p=) are normal after a key rotation; they only matter if nothing active is left.
+  const revokedAsked = revoked.filter((sel) => selectors.includes(sel));
+  if (revoked.length) {
+    notes.push({ level: 'info', text: `Revoked (empty) key${revoked.length > 1 ? 's' : ''} under ${revoked.map((r) => `"${r}"`).join(', ')} — normal after a key rotation.` });
+  }
+
   if (keys.length === 0) {
-    fixes.push('Publish an active DKIM key from your email provider.');
-    return buildResult({ id: ID, title: TITLE, status: 'fail', summary: 'Only revoked DKIM keys were found.', notes, fixes, details: { found } });
+    const asked = revokedAsked.length > 0;
+    notes.unshift({ level: asked ? 'fail' : 'warn', text: asked
+      ? `The selector you gave (${revokedAsked.join(', ')}) has been revoked, so mail signed with it fails DKIM.`
+      : 'No active DKIM key found. Without DKIM, your emails can\'t prove they weren\'t altered.' });
+    fixes.push(asked
+      ? 'Your provider has probably rotated keys. Check the s= value in the DKIM-Signature header of a recent email and re-run with that selector.'
+      : 'Turn on DKIM signing in your email provider, or re-run with your selector: --selector yourselector');
+    return buildResult({
+      id: ID, title: TITLE, status: asked ? 'fail' : 'warn',
+      summary: asked ? 'The DKIM key for that selector has been revoked.' : 'Only revoked DKIM keys were found.',
+      notes, fixes, details: { found: [], revoked },
+    });
   }
 
   const status = notes.some((n) => n.level === 'fail') ? 'fail' : notes.some((n) => n.level === 'warn') ? 'warn' : 'pass';
@@ -101,6 +118,6 @@ export async function checkDkim(domain, resolver, { selectors = [], provider } =
     summary: `DKIM key found (${keys.map((k) => k.selector).join(', ')}).`,
     notes,
     fixes,
-    details: { found: keys },
+    details: { found: keys, revoked },
   });
 }
