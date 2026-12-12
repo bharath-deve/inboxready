@@ -1,0 +1,48 @@
+{
+  "name": "inboxready",
+  "version": "0.1.0",
+  "description": "Check if a domain is ready to send cold email: SPF, DKIM, DMARC, MX and blocklists, explained in plain English.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "inboxready": "bin/inboxready.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/checks.test.js",
+    "start": "node bin/inboxready.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "email",
+    "deliverability",
+    "cold-email",
+    "spf",
+    "dkim",
+    "dmarc",
+    "mx",
+    "blacklist",
+    "dns",
+    "cli"
+  ],
+  "author": "Bharath",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bharath-deve/inboxready.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bharath-deve/inboxready/issues"
+  },
+  "homepage": "https://github.com/bharath-deve/inboxready#readme"
+}
