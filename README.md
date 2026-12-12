@@ -8,6 +8,8 @@ npx inboxready yourdomain.com
 
 No signup, no API key, no dependencies. Just DNS.
 
+No terminal? There's also a **web version**: type a domain, get the same report in your browser, with copy buttons for the DNS records and a shareable link to each report.
+
 ```
 inboxready · yourdomain.com  (Google Workspace)
 
@@ -85,9 +87,13 @@ Each check is also exported on its own: `checkSpf`, `checkDkim`, `checkDmarc`, `
 - [ ] Reverse DNS (PTR) check for sending IPs
 - [ ] Recursive "void lookup" limit for SPF
 - [ ] `--watch` mode that alerts when records change
-- [ ] Web version
+- [x] Web version (`public/` + `api/check.js`, deploys to Vercel as-is)
 
 Ideas and pull requests are welcome. See below.
+
+## Run the web version yourself
+
+The repo deploys to [Vercel](https://vercel.com) with no settings: import it, click **Deploy**. The page lives in `public/index.html` and calls `GET /api/check?domain=example.com&selector=s1`, which returns the same JSON as `--json`.
 
 ## Contributing
 

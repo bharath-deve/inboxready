@@ -44,10 +44,11 @@ export function score(results) {
  * @param {string[]} [options.selectors] DKIM selectors to try first
  * @param {string[]} [options.ips]      sending IPs to check against IP blocklists
  * @param {boolean} [options.blacklists=true]
+ * @param {number} [options.timeout=5000] per-query DNS timeout in ms
  */
 export async function inspect(domain, options = {}) {
   const target = normalizeDomain(domain);
-  const resolver = options.resolver || createResolver({ servers: options.dns });
+  const resolver = options.resolver || createResolver({ servers: options.dns, timeout: options.timeout });
 
   const mx = await checkMx(target, resolver);
   const provider = PROVIDERS.find((p) => p.name === mx.details.provider) || null;

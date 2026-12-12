@@ -177,3 +177,22 @@ test('report formats without colour and lists fixes', async () => {
   assert.match(text, /What to fix/);
   assert.doesNotMatch(text, /\x1b\[/);
 });
+
+test('web API: returns a report, rejects bad input and non-GET', async () => {
+  const { createHandler } = await import('../api/check.js');
+  const handler = createHandler((domain, opts) => inspect(domain, { ...opts, resolver: mockResolver(healthyZone) }));
+  const call = async (req) => {
+    const res = { code: 0, body: null, headers: {},
+      status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; },
+      setHeader(k, v) { this.headers[k] = v; } };
+    await handler({ method: 'GET', query: {}, ...req }, res);
+    return res;
+  };
+  const ok = await call({ query: { domain: 'good.com', selector: 'x1,<bad>' } });
+  assert.equal(ok.code, 200);
+  assert.equal(ok.body.score, 100);
+  assert.match(ok.headers['Cache-Control'], /s-maxage/);
+  assert.equal((await call({ query: { domain: 'not a domain' } })).code, 400);
+  assert.equal((await call({ query: {} })).code, 400);
+  assert.equal((await call({ method: 'POST' })).code, 405);
+});
