@@ -1,4 +1,10 @@
-const ICONS = { pass: '✔', warn: '!', fail: '✖', error: '?', info: '·' };
+const UNICODE_ICONS = { pass: '✔', warn: '!', fail: '✖', error: '?', info: '·' };
+// The classic Windows console font has no ✔/✖, so use ASCII there (Windows Terminal is fine).
+const ASCII_ICONS = { pass: '+', warn: '!', fail: 'x', error: '?', info: '-' };
+export function pickIcons(platform = process.platform, env = process.env) {
+  return platform === 'win32' && !env.WT_SESSION ? ASCII_ICONS : UNICODE_ICONS;
+}
+const ICONS = pickIcons();
 const COLORS = { pass: 32, warn: 33, fail: 31, error: 35, info: 90 };
 
 export function makePaint(enabled) {

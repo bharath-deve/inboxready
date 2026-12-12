@@ -244,3 +244,10 @@ test('DNS: transient errors are retried; nested SPF failures do not break the ch
   assert.equal(r.status, 'warn');
   assert.ok(r.notes.some((n) => /Couldn't look up include:flaky\.com \(ETIMEOUT\)/.test(n.text)));
 });
+
+test('report uses ASCII icons in the classic Windows console', async () => {
+  const { pickIcons } = await import('../src/report.js');
+  assert.equal(pickIcons('win32', {}).pass, '+');
+  assert.equal(pickIcons('win32', { WT_SESSION: '1' }).pass, '✔');
+  assert.equal(pickIcons('linux', {}).pass, '✔');
+});
