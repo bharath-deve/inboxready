@@ -8,7 +8,7 @@ npx inboxready yourdomain.com
 
 No signup, no API key, no dependencies. Just DNS.
 
-No terminal? There's also a **web version**: type a domain, get the same report in your browser, with copy buttons for the DNS records and a shareable link to each report.
+No terminal? Use the **web version at [inboxready-mu.vercel.app](https://inboxready-mu.vercel.app)**: type a domain, get the same report in your browser, with copy buttons for the DNS records and a shareable link to each report.
 
 ```
 inboxready · yourdomain.com  (Google Workspace)

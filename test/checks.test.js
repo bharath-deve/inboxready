@@ -196,3 +196,12 @@ test('web API: returns a report, rejects bad input and non-GET', async () => {
   assert.equal((await call({ query: {} })).code, 400);
   assert.equal((await call({ method: 'POST' })).code, 405);
 });
+
+test('SPF: redirect= to the provider counts as including it (gmail.com style)', async () => {
+  const r = await checkSpf('gmail.com', mockResolver({
+    'gmail.com': { TXT: ['v=spf1 redirect=_spf.google.com'] },
+    '_spf.google.com': { TXT: ['v=spf1 ip4:35.190.247.0/24 ~all'] },
+  }), { provider: GOOGLE });
+  assert.equal(r.status, 'pass');
+  assert.equal(r.fixes.length, 0);
+});
