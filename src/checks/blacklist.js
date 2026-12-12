@@ -1,4 +1,4 @@
-import { lookupA } from '../dns.js';
+import { lookupA, mapLimit } from '../dns.js';
 import { buildResult } from '../result.js';
 
 const ID = 'blacklist';
@@ -45,7 +45,7 @@ export async function checkBlacklists(domain, resolver, { ips = [] } = {}) {
     ...ips.flatMap((ip) => IP_LISTS.map((list) => ({ ...list, target: ip, name_: `${reverseIp(ip)}.${list.zone}` }))),
   ];
 
-  const results = await Promise.all(jobs.map(async (job) => ({ ...job, outcome: await query(resolver, job.name_) })));
+  const results = await mapLimit(jobs, 4, async (job) => ({ ...job, outcome: await query(resolver, job.name_) }));
 
   const listed = results.filter((r) => r.outcome === 'listed');
   const refused = results.filter((r) => r.outcome === 'refused');

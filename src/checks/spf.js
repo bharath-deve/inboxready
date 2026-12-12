@@ -37,7 +37,7 @@ export function parseSpf(record) {
  * Count DNS-querying mechanisms, following include: and redirect= the way
  * receiving servers do. Over 10 means SPF fails with a permanent error.
  */
-export async function countLookups(domain, record, resolver, state = { seen: new Set(), problems: [], usesPtr: false }) {
+export async function countLookups(domain, record, resolver, state = { seen: new Set(), problems: [], lookupErrors: [], usesPtr: false }) {
   state.seen.add(domain.toLowerCase());
   let count = 0;
   for (const term of parseSpf(record)) {
@@ -53,7 +53,13 @@ export async function countLookups(domain, record, resolver, state = { seen: new
       state.problems.push(`${term.raw} creates a loop.`);
       continue;
     }
-    const nested = (await lookupTxt(resolver, target)).filter(isSpf);
+    let nested;
+    try {
+      nested = (await lookupTxt(resolver, target)).filter(isSpf);
+    } catch (err) {
+      state.lookupErrors.push(`Couldn't look up ${term.raw} (${err.code || err.message}), so the lookup count may be low.`);
+      continue;
+    }
     if (nested.length === 0) {
       state.problems.push(`${term.raw} points to a domain with no SPF record (receivers treat this as an error).`);
       continue;
@@ -126,7 +132,7 @@ export async function checkSpf(domain, resolver, { provider } = {}) {
   }
 
   let lookups;
-  const state = { seen: new Set(), problems: [], usesPtr: false };
+  const state = { seen: new Set(), problems: [], lookupErrors: [], usesPtr: false };
   try {
     lookups = await countLookups(domain, record, resolver, state);
   } catch (err) {
@@ -148,6 +154,9 @@ export async function checkSpf(domain, resolver, { provider } = {}) {
     notes.push({ level: 'fail', text: problem });
   }
   if (state.problems.length) fixes.push('Remove or correct the broken include.');
+  for (const message of state.lookupErrors) {
+    notes.push({ level: 'warn', text: message });
+  }
 
   const status = notes.some((n) => n.level === 'fail') ? 'fail' : notes.some((n) => n.level === 'warn') ? 'warn' : 'pass';
   return buildResult({

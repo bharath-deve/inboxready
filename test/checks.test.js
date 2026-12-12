@@ -213,3 +213,34 @@ test('SPF: redirect= to the provider counts as including it (gmail.com style)', 
   assert.equal(r.status, 'pass');
   assert.equal(r.fixes.length, 0);
 });
+
+test('DNS: transient errors are retried; nested SPF failures do not break the check', async () => {
+  const { withRetry, mapLimit } = await import('../src/dns.js');
+  let tries = 0;
+  const value = await withRetry(async () => {
+    tries += 1;
+    if (tries < 3) throw Object.assign(new Error('t'), { code: 'ETIMEOUT' });
+    return 'ok';
+  }, 3, 1);
+  assert.equal(value, 'ok');
+  assert.equal(tries, 3);
+  await assert.rejects(withRetry(async () => { throw Object.assign(new Error('x'), { code: 'EBADNAME' }); }, 3, 1));
+
+  let inFlight = 0; let peak = 0;
+  const out = await mapLimit([1, 2, 3, 4, 5, 6], 2, async (n) => {
+    inFlight += 1; peak = Math.max(peak, inFlight);
+    await new Promise((r) => setTimeout(r, 5));
+    inFlight -= 1; return n * 2;
+  });
+  assert.deepEqual(out, [2, 4, 6, 8, 10, 12]);
+  assert.equal(peak, 2);
+
+  const base = mockResolver({ 'a.com': { TXT: ['v=spf1 include:flaky.com -all'] } });
+  const flaky = { ...base, async resolveTxt(name) {
+    if (name === 'flaky.com') throw Object.assign(new Error('t'), { code: 'ETIMEOUT' });
+    return base.resolveTxt(name);
+  } };
+  const r = await checkSpf('a.com', flaky);
+  assert.equal(r.status, 'warn');
+  assert.ok(r.notes.some((n) => /Couldn't look up include:flaky\.com \(ETIMEOUT\)/.test(n.text)));
+});

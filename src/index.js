@@ -61,14 +61,12 @@ export async function inspect(domain, options = {}) {
     ips = [...new Set(resolved.flat())].slice(0, 4);
   }
 
-  const checks = [
-    checkSpf(target, resolver, { provider }),
-    checkDkim(target, resolver, { selectors: options.selectors || [], provider }),
-    checkDmarc(target, resolver),
-  ];
-  if (options.blacklists !== false) checks.push(checkBlacklists(target, resolver, { ips }));
-
-  const results = [mx, ...(await Promise.all(checks))];
+  // One check at a time: firing every query at once overwhelms many home routers.
+  const spf = await checkSpf(target, resolver, { provider });
+  const dmarc = await checkDmarc(target, resolver);
+  const dkim = await checkDkim(target, resolver, { selectors: options.selectors || [], provider });
+  const results = [mx, spf, dkim, dmarc];
+  if (options.blacklists !== false) results.push(await checkBlacklists(target, resolver, { ips }));
   const order = ['spf', 'dkim', 'dmarc', 'mx', 'blacklist'];
   results.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 

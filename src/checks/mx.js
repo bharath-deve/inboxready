@@ -1,4 +1,4 @@
-import { isMissing } from '../dns.js';
+import { isMissing, withRetry } from '../dns.js';
 import { buildResult, errorResult } from '../result.js';
 import { detectProvider } from '../providers.js';
 
@@ -8,7 +8,7 @@ const TITLE = 'MX records';
 export async function checkMx(domain, resolver) {
   let records;
   try {
-    records = await resolver.resolveMx(domain);
+    records = await withRetry(() => resolver.resolveMx(domain));
   } catch (err) {
     if (!isMissing(err)) return errorResult(ID, TITLE, err);
     records = [];

@@ -1,4 +1,4 @@
-import { lookupTxt } from '../dns.js';
+import { lookupTxt, mapLimit } from '../dns.js';
 import { buildResult } from '../result.js';
 
 const ID = 'dkim';
@@ -34,17 +34,15 @@ export function estimateKeyBits(base64Key) {
 export async function checkDkim(domain, resolver, { selectors = [], provider } = {}) {
   const candidates = [...new Set([...selectors, ...(provider ? provider.dkimSelectors : []), ...COMMON_SELECTORS])];
 
-  const lookups = await Promise.all(
-    candidates.map(async (selector) => {
-      try {
-        const records = await lookupTxt(resolver, `${selector}._domainkey.${domain}`);
-        const record = records.find((r) => /(^|;)\s*p=/i.test(r));
-        return record ? { selector, record } : null;
-      } catch {
-        return null; // a timeout on one guess shouldn't fail the whole check
-      }
-    }),
-  );
+  const lookups = await mapLimit(candidates, 4, async (selector) => {
+    try {
+      const records = await lookupTxt(resolver, `${selector}._domainkey.${domain}`);
+      const record = records.find((r) => /(^|;)\s*p=/i.test(r));
+      return record ? { selector, record } : null;
+    } catch {
+      return null; // a timeout on one guess shouldn't fail the whole check
+    }
+  });
   const found = lookups.filter(Boolean);
 
   if (found.length === 0) {
